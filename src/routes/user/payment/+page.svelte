@@ -1,6 +1,10 @@
 <script lang="ts">
 	import Navbar from '$lib/components/Navbar.svelte';
 
+	// SVG Icon imports
+	import CreditCardIcon from '$lib/assets/icon/credit-card.svg';
+	import InfoIcon from '$lib/assets/icon/info.svg';
+
 	let { data } = $props();
 </script>
 
@@ -74,7 +78,7 @@
 			</table>
 		{:else}
 			<div class="p-8 text-center text-gray-500">
-				<span class="text-4xl mb-3 block">💳</span>
+				<img src={CreditCardIcon} alt="" class="w-10 h-10 mb-3" />
 				<p>Henüz ödeme kaydınız bulunmuyor.</p>
 			</div>
 		{/if}
@@ -82,7 +86,7 @@
 
 	<div class="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-6">
 		<div class="flex items-start gap-3">
-			<span class="text-2xl">💡</span>
+			<img src={InfoIcon} alt="" class="w-6 h-6" />
 			<div>
 				<h3 class="font-semibold text-blue-800">Ödeme Bildirimi</h3>
 				<p class="text-sm text-blue-700 mt-1">

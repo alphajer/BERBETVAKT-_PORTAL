@@ -1,30 +1,49 @@
 import type { PageServerLoad, Actions } from './$types';
-
-// Mock Data
-const mockUsers = [
-	{ id: BigInt(1), name: 'Veysel Berber', tel_no: '05332211233' },
-	{ id: BigInt(2), name: 'Kâmil Kuaför', tel_no: '05343344555' },
-	{ id: BigInt(3), name: 'Hakan Güzellik Salonu', tel_no: '05354477688' }
-];
-
-const mockTickets = [
-	{ id: 1, user_id: BigInt(1), title: 'SMS bildirimleri çalışmıyor', body: 'Müşterilere gönderdiğim SMS bildirimleri hiçbirine ulaşmıyor.', request_type: 'technical', status: 'in_progress', priority: 'high', created_at: new Date(), updated_at: new Date() },
-	{ id: 2, user_id: BigInt(2), title: 'Abonelik paketi yükseltme talebi', body: 'Mevcut başlangıç paketimden profesyonel paketine geçiş yapmak istiyorum.', request_type: 'subscription', status: 'open', priority: 'medium', created_at: new Date(), updated_at: new Date() },
-	{ id: 3, user_id: BigInt(3), title: 'Ödeme makbuzu alma', body: 'Trial süresinin sonunda fatura kesilecek mi? Makbuz nasıl alabilirim?', request_type: 'payment', status: 'resolved', priority: 'low', created_at: new Date(), updated_at: new Date() },
-	{ id: 4, user_id: BigInt(1), title: 'Yeni özellik talebi', body: 'Müşterilerin randevularını online iptal edebilmesini istiyorum.', request_type: 'other', status: 'closed', priority: 'low', created_at: new Date(), updated_at: new Date() }
-];
+import { fail } from '@sveltejs/kit';
+import { prisma } from '$lib/server/prisma';
 
 export const load: PageServerLoad = async () => {
+	const tickets = await prisma.support_requests.findMany({
+		include: {
+			users: { select: { name: true, tel_no: true } }
+		},
+		orderBy: { created_at: 'desc' }
+	});
+
 	return {
-		tickets: mockTickets.map(ticket => ({
-			...ticket,
-			users: mockUsers.find(u => u.id === ticket.user_id)
+		tickets: tickets.map((t) => ({
+			id: t.id,
+			user_id: t.user_id,
+			title: t.title,
+			body: t.body,
+			request_type: t.request_type,
+			status: t.status,
+			priority: t.priority,
+			created_at: t.created_at,
+			updated_at: t.updated_at,
+			user_name: t.users?.name || 'Bilinmeyen'
 		}))
 	};
 };
 
 export const actions: Actions = {
 	updateStatus: async ({ request }) => {
-		return { success: true };
+		const formData = await request.formData();
+		const id = formData.get('id') as string;
+		const status = formData.get('status') as string;
+
+		if (!id || !status) {
+			return fail(400, { error: 'ID ve durum zorunludur' });
+		}
+
+		try {
+			await prisma.support_requests.update({
+				where: { id: parseInt(id) },
+				data: { status: status as any }
+			});
+			return { success: true };
+		} catch (e) {
+			return fail(500, { error: 'Durum güncellenemedi' });
+		}
 	}
 };

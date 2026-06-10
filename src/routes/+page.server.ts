@@ -1,12 +1,9 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ cookies }) => {
-	const session = cookies.get('session');
-
-	if (session) {
-		const user = JSON.parse(session);
-		if (user.role === 'admin') {
+export const load: PageServerLoad = async ({ locals }) => {
+	if (locals.user) {
+		if (locals.user.role === 'admin') {
 			throw redirect(302, '/admin');
 		} else {
 			throw redirect(302, '/user');

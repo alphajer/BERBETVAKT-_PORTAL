@@ -6,7 +6,13 @@ declare global {
 			user: {
 				id: string;
 				name: string;
-				role: 'admin' | 'customer';
+				role: 'admin' | 'user';
+				tel_no?: string | null;
+			} | null;
+			session: {
+				id: string;
+				user_id: string;
+				expires_at: string;
 			} | null;
 		}
 	}

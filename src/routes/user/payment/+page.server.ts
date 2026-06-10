@@ -1,40 +1,31 @@
 import type { PageServerLoad } from './$types';
-
-// Mock Data
-const mockPayments = [
-	{
-		id: 1,
-		user_id: BigInt(1),
-		amount: 2999.99,
-		currency: 'TRY',
-		payment_type: 'online',
-		payment_status: 'completed',
-		payment_method: 'iyzico',
-		card_last_four: '1234',
-		billing_period: 'yearly',
-		period_start: new Date(),
-		period_end: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-		created_at: new Date()
-	},
-	{
-		id: 2,
-		user_id: BigInt(1),
-		amount: 149.99,
-		currency: 'TRY',
-		payment_type: 'cash',
-		payment_status: 'completed',
-		payment_method: 'cash',
-		received_by: 'Ahmet Yönetici',
-		billing_period: 'monthly',
-		notes: 'Aylık ek ödeme',
-		created_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000)
-	}
-];
+import { prisma } from '$lib/server/prisma';
 
 export const load: PageServerLoad = async ({ parent }) => {
 	const { user } = await parent();
 
+	// Get real payment data from database
+	const payments = await prisma.payments.findMany({
+		where: { user_id: user.id },
+		orderBy: { created_at: 'desc' }
+	});
+
 	return {
-		payments: mockPayments
+		payments: payments.map((p) => ({
+			id: p.id,
+			user_id: p.user_id,
+			amount: Number(p.amount),
+			currency: p.currency,
+			payment_type: p.payment_type,
+			payment_status: p.payment_status,
+			payment_method: p.payment_method,
+			card_last_four: p.card_last_four,
+			received_by: p.received_by,
+			billing_period: p.billing_period,
+			period_start: p.period_start,
+			period_end: p.period_end,
+			notes: p.notes,
+			created_at: p.created_at
+		}))
 	};
 };

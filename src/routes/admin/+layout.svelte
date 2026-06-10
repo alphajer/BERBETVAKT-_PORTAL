@@ -1,11 +1,18 @@
 <script lang="ts">
-	import Sidebar from '$lib/components/Sidebar.svelte';
+	import DesktopSidebar from '$lib/components/DesktopSidebar.svelte';
+	import MobileSidebar from '$lib/components/MobileSidebar.svelte';
+	import { sidebarOpen } from '$lib/stores/sidebar';
 
 	let { children } = $props();
 </script>
 
 <div class="flex min-h-screen bg-gray-100">
-	<Sidebar role="admin" />
+	<DesktopSidebar role="admin" />
+	<MobileSidebar
+		role="admin"
+		mobileOpen={$sidebarOpen}
+		onClose={() => sidebarOpen.set(false)}
+	/>
 	<main class="flex-1">
 		{@render children()}
 	</main>

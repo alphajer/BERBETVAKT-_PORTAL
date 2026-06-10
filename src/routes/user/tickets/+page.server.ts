@@ -1,42 +1,60 @@
 import type { PageServerLoad, Actions } from './$types';
 import { fail } from '@sveltejs/kit';
-
-// Mock Data
-const mockTickets = [
-	{
-		id: 1,
-		user_id: BigInt(1),
-		title: 'SMS bildirimleri çalışmıyor',
-		body: 'Müşterilere gönderdiğim SMS bildirimleri hiçbirine ulaşmıyor.',
-		request_type: 'technical',
-		status: 'in_progress',
-		priority: 'high',
-		created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-		updated_at: new Date()
-	},
-	{
-		id: 2,
-		user_id: BigInt(1),
-		title: 'Abonelik paketi yükseltme talebi',
-		body: 'Mevcut başlangıç paketimden profesyonel paketine geçiş yapmak istiyorum.',
-		request_type: 'subscription',
-		status: 'open',
-		priority: 'medium',
-		created_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-		updated_at: new Date()
-	}
-];
+import { prisma } from '$lib/server/prisma';
 
 export const load: PageServerLoad = async ({ parent }) => {
 	const { user } = await parent();
 
+	// Get real ticket data from database
+	const tickets = await prisma.support_requests.findMany({
+		where: { user_id: user.id },
+		orderBy: { created_at: 'desc' }
+	});
+
 	return {
-		tickets: mockTickets
+		tickets: tickets.map((t) => ({
+			id: t.id,
+			user_id: t.user_id,
+			title: t.title,
+			body: t.body,
+			request_type: t.request_type,
+			status: t.status,
+			priority: t.priority,
+			created_at: t.created_at,
+			updated_at: t.updated_at
+		}))
 	};
 };
 
 export const actions: Actions = {
-	createTicket: async ({ request }) => {
-		return { success: true };
+	createTicket: async ({ request, locals }) => {
+		if (!locals.user) {
+			return fail(401, { error: 'Giriş yapmanız gerekiyor' });
+		}
+
+		const formData = await request.formData();
+		const title = formData.get('title') as string;
+		const body = formData.get('body') as string;
+		const request_type = formData.get('request_type') as 'subscription' | 'payment' | 'technical' | 'other';
+		const priority = formData.get('priority') as 'low' | 'medium' | 'high';
+
+		if (!title || !body) {
+			return fail(400, { error: 'Başlık ve mesaj zorunludur' });
+		}
+
+		try {
+			await prisma.support_requests.create({
+				data: {
+					user_id: locals.user.id,
+					title,
+					body,
+					request_type: request_type || 'other',
+					priority: priority || 'medium'
+				}
+			});
+			return { success: true };
+		} catch (e) {
+			return fail(500, { error: 'Talep oluşturulamadı' });
+		}
 	}
 };

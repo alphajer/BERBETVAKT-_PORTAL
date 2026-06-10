@@ -1,6 +1,9 @@
 <script lang="ts">
 	import Navbar from '$lib/components/Navbar.svelte';
 
+	// SVG Icon imports
+	import InfoIcon from '$lib/assets/icon/info.svg';
+
 	let { data } = $props();
 </script>
 
@@ -19,7 +22,7 @@
 			</div>
 			<div>
 				<h2 class="text-xl font-semibold text-gray-800">{data.user.name}</h2>
-				<p class="text-gray-500">BerberVakti Üyesi</p>
+				<p class="text-gray-500">BerberVakti | KuaförVakti Üyesi</p>
 			</div>
 		</div>
 
@@ -59,7 +62,7 @@
 
 	<div class="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-6">
 		<div class="flex items-start gap-3">
-			<span class="text-2xl">ℹ️</span>
+			<img src={InfoIcon} alt="" class="w-6 h-6" />
 			<div>
 				<h3 class="font-semibold text-blue-800">Bilgi</h3>
 				<p class="text-sm text-blue-700 mt-1">

@@ -1,50 +1,63 @@
 import type { PageServerLoad } from './$types';
-
-// Mock Data
-const mockUser = {
-	id: '1',
-	name: 'Veysel Berber',
-	tel_no: '05332211233',
-	slug_code: 'veyselb',
-	url: 'https://veyselb.berbervakti.com',
-	is_active: true,
-	created_at: new Date(),
-	updated_at: new Date()
-};
-
-const mockPlan = {
-	id: 2,
-	name: 'Profesyonel',
-	slug: 'profesyonel',
-	price_monthly: 299.99,
-	price_yearly: 2999.99
-};
-
-const mockSubscription = {
-	id: BigInt(1),
-	user_id: BigInt(1),
-	plan_id: 2,
-	status: 'active',
-	billing_period: 'yearly',
-	price_paid: 2999.99,
-	started_at: new Date(),
-	expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
-};
-
-const mockPlanFeatures = [
-	{ feature_key: 'musteri_sayisi', feature_value: '500', feature_label: 'Müşteri Limiti' },
-	{ feature_key: 'randevu_yonetimi', feature_value: 'true', feature_label: 'Randevu Yönetimi' },
-	{ feature_key: 'sms_bildirim', feature_value: 'true', feature_label: 'SMS Bildirimleri' },
-	{ feature_key: 'covid_takibi', feature_value: 'true', feature_label: 'COVID-19 Takibi' },
-	{ feature_key: 'ozel_slug', feature_value: 'true', feature_label: 'Özel Slug Kodu' }
-];
+import { prisma } from '$lib/server/prisma';
 
 export const load: PageServerLoad = async ({ parent }) => {
 	const { user } = await parent();
 
+	// Get active subscription for this user
+	const subscription = await prisma.subscriptions.findFirst({
+		where: {
+			user_id: user.id,
+			status: 'active'
+		},
+		include: {
+			plans: {
+				include: {
+					plan_feature_map: {
+						where: { is_enabled: true },
+						include: {
+							feature_definitions: true
+						}
+					}
+				}
+			}
+		}
+	});
+
+	if (!subscription) {
+		return {
+			subscription: null,
+			plan: null,
+			planFeatures: []
+		};
+	}
+
+	// Transform plan features from the new schema
+	const planFeatures = subscription.plans.plan_feature_map.map((pfm) => ({
+		feature_key: pfm.feature_definitions.feature_key,
+		feature_label: pfm.feature_definitions.feature_label || pfm.feature_definitions.feature_key,
+		feature_desc: pfm.feature_definitions.feature_desc || ''
+	}));
+
 	return {
-		subscription: mockSubscription,
-		plan: mockPlan,
-		planFeatures: mockPlanFeatures
+		subscription: {
+			id: subscription.id,
+			user_id: subscription.user_id,
+			plan_id: subscription.plan_id,
+			status: subscription.status,
+			billing_period: subscription.billing_period,
+			price_paid: Number(subscription.price_paid),
+			started_at: subscription.started_at,
+			expires_at: subscription.expires_at
+		},
+		plan: {
+			id: subscription.plans.id,
+			name: subscription.plans.name,
+			slug: subscription.plans.slug,
+			price_monthly: Number(subscription.plans.price_monthly),
+			price_yearly: Number(subscription.plans.price_yearly),
+			description: subscription.plans.description
+		},
+		planFeatures
 	};
 };

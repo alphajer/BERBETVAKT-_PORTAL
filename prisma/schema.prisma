@@ -11,8 +11,8 @@ model admins {
   id         BigInt    @id @default(autoincrement())
   name       String    @db.VarChar(100)
   tel_no     String    @db.VarChar(15)
-  created_at DateTime? @default(now()) @db.Timestamp(0)
-  updated_at DateTime? @default(now()) @db.Timestamp(0)
+  created_at String?   @db.VarChar(25)
+  updated_at String?   @db.VarChar(25)
 }
 
 model payments {
@@ -27,12 +27,12 @@ model payments {
   card_last_four         String?               @db.VarChar(4)
   received_by            String?               @db.VarChar(100)
   billing_period         String?               @db.VarChar(10)
-  period_start           DateTime?             @db.Timestamp(0)
-  period_end             DateTime?             @db.Timestamp(0)
+  period_start           String?               @db.VarChar(25)
+  period_end             String?               @db.VarChar(25)
   iyzico_conversation_id String?               @db.VarChar(255)
   iyzico_transaction_id  String?               @db.VarChar(255)
   notes                  String?               @db.Text
-  created_at             DateTime?             @default(now()) @db.Timestamp(0)
+  created_at             String?               @db.VarChar(25)
   users                  users                 @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "payments_ibfk_1")
   subscriptions          subscriptions?        @relation(fields: [subscription_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "payments_ibfk_2")
 
@@ -43,15 +43,28 @@ model payments {
   @@index([user_id], map: "idx_user_id")
 }
 
-model plan_features {
-  id            Int     @id @default(autoincrement())
-  plan_id       Int
-  feature_key   String  @db.VarChar(100)
-  feature_value String? @db.VarChar(255)
-  feature_label String? @db.VarChar(255)
-  sort_order    Int?    @default(0)
-  plans         plans   @relation(fields: [plan_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "plan_features_ibfk_1")
+model feature_definitions {
+  id           Int               @id @default(autoincrement())
+  feature_key  String            @unique(map: "feature_key") @db.VarChar(100)
+  feature_label String?          @db.VarChar(255)
+  feature_desc String?           @db.Text
+  sort_order   Int?              @default(0)
+  created_at   String?           @db.VarChar(25)
+  plan_feature_map plan_feature_map[]
 
+  @@index([feature_key], map: "idx_feature_key")
+}
+
+model plan_feature_map {
+  id          Int      @id @default(autoincrement())
+  plan_id     Int
+  feature_id  Int
+  is_enabled  Boolean? @default(true)
+  plans       plans    @relation(fields: [plan_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "plan_feature_map_ibfk_1")
+  feature_definitions feature_definitions @relation(fields: [feature_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "plan_feature_map_ibfk_2")
+
+  @@unique([plan_id, feature_id], map: "unique_plan_feature")
+  @@index([feature_id], map: "idx_feature_id")
   @@index([plan_id], map: "idx_plan_id")
 }
 
@@ -63,9 +76,9 @@ model plans {
   price_monthly Decimal         @db.Decimal(10, 2)
   price_yearly  Decimal         @db.Decimal(10, 2)
   is_active     Boolean?        @default(true)
-  created_at    DateTime?       @default(now()) @db.Timestamp(0)
-  updated_at    DateTime?       @default(now()) @db.Timestamp(0)
-  plan_features plan_features[]
+  created_at    String?         @db.VarChar(25)
+  updated_at    String?         @db.VarChar(25)
+  plan_feature_map plan_feature_map[]
   subscriptions subscriptions[]
 }
 
@@ -77,11 +90,11 @@ model subscriptions {
   billing_period subscriptions_billing_period
   price_paid     Decimal                      @db.Decimal(10, 2)
   currency       String?                      @default("TRY") @db.VarChar(3)
-  started_at     DateTime                     @db.Timestamp(0)
-  expires_at     DateTime                     @db.Timestamp(0)
-  cancelled_at   DateTime?                    @db.Timestamp(0)
-  created_at     DateTime?                    @default(now()) @db.Timestamp(0)
-  updated_at     DateTime?                    @default(now()) @db.Timestamp(0)
+  started_at     String                       @db.VarChar(25)
+  expires_at     String                       @db.VarChar(25)
+  cancelled_at   String?                      @db.VarChar(25)
+  created_at     String?                      @db.VarChar(25)
+  updated_at     String?                      @db.VarChar(25)
   payments       payments[]
   users          users                        @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "subscriptions_ibfk_1")
   plans          plans                        @relation(fields: [plan_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "subscriptions_ibfk_2")
@@ -100,8 +113,8 @@ model support_requests {
   request_type support_requests_request_type? @default(other)
   status       support_requests_status?       @default(open)
   priority     support_requests_priority?     @default(medium)
-  created_at   DateTime?                      @default(now()) @db.Timestamp(0)
-  updated_at   DateTime?                      @default(now()) @db.Timestamp(0)
+  created_at   String?                        @db.VarChar(25)
+  updated_at   String?                        @db.VarChar(25)
   users        users                          @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "support_requests_ibfk_1")
 
   @@index([status], map: "idx_status")
@@ -115,14 +128,41 @@ model users {
   slug_code        String?            @db.VarChar(20)
   url              String?            @db.VarChar(255)
   is_active        Boolean?           @default(true)
-  created_at       DateTime?          @default(now()) @db.Timestamp(0)
-  updated_at       DateTime?          @default(now()) @db.Timestamp(0)
+  created_at       String?            @db.VarChar(25)
+  updated_at       String?            @db.VarChar(25)
   payments         payments[]
   subscriptions    subscriptions[]
   support_requests support_requests[]
 
   @@index([is_active], map: "idx_is_active")
   @@index([slug_code], map: "idx_slug_code")
+}
+
+model sms_otps {
+  id            BigInt    @id @default(autoincrement())
+  phone         String    @db.VarChar(20)
+  otp_code_hash String    @db.VarChar(64)
+  expires_at    String    @db.VarChar(25)
+  is_used       Boolean   @default(false)
+  attempt_count Int       @default(0)
+  created_at    String?   @db.VarChar(25)
+
+  @@index([phone], map: "idx_phone")
+  @@index([expires_at], map: "idx_expires_at")
+}
+
+model sessions {
+  id                 BigInt    @id @default(autoincrement())
+  user_id            BigInt
+  user_type          String    @db.VarChar(20)
+  session_token_hash String    @db.VarChar(64)
+  expires_at         String    @db.VarChar(25)
+  is_revoked         Boolean   @default(false)
+  created_at         String?   @db.VarChar(25)
+
+  @@index([user_id], map: "idx_user_id")
+  @@index([session_token_hash], map: "idx_session_token")
+  @@index([expires_at], map: "idx_expires_at")
 }
 
 enum subscriptions_status {

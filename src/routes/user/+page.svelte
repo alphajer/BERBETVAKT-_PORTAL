@@ -1,6 +1,9 @@
 <script lang="ts">
 	import Navbar from '$lib/components/Navbar.svelte';
 
+	// SVG Icon imports
+	import AlertTriangleIcon from '$lib/assets/icon/alert-triangle.svg';
+
 	let { data } = $props();
 
 	const daysRemaining = $derived(() => {
@@ -17,7 +20,7 @@
 <div class="p-6">
 	<div class="mb-6">
 		<h1 class="text-2xl font-bold text-gray-800">Hoş Geldiniz, {data.user.name}</h1>
-		<p class="text-gray-500">BerberVakti portalinize hoş geldiniz</p>
+		<p class="text-gray-500">BerberVakti | KuaförVakti portalinize hoş geldiniz</p>
 	</div>
 
 	{#if data.subscription}
@@ -67,10 +70,10 @@
 				<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 					{#each data.planFeatures as feature}
 						<div class="flex items-center gap-3">
-							<span class="text-green-500">{feature.feature_value === 'true' ? '✓' : feature.feature_value === 'false' ? '✗' : '•'}</span>
+							<span class="text-green-500">✓</span>
 							<span class="text-gray-700">{feature.feature_label}</span>
-							{#if feature.feature_value && feature.feature_value !== 'true' && feature.feature_value !== 'false'}
-								<span class="text-gray-500">({feature.feature_value})</span>
+							{#if feature.feature_desc}
+								<span class="text-gray-500">({feature.feature_desc})</span>
 							{/if}
 						</div>
 					{/each}
@@ -80,7 +83,7 @@
 	{:else}
 		<div class="bg-yellow-50 border border-yellow-200 rounded-xl p-6">
 			<div class="flex items-center gap-3">
-				<span class="text-2xl">⚠️</span>
+				<img src={AlertTriangleIcon} alt="" class="w-6 h-6" />
 				<div>
 					<h2 class="font-semibold text-yellow-800">Aktif Aboneliğiniz Yok</h2>
 					<p class="text-sm text-yellow-700 mt-1">
